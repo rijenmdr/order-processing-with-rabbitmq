@@ -9,17 +9,22 @@ async function startServer() {
     const channel = await getRabbitMQChannel();
 
     // Assert a queue for demonstration purposes
-    await channel.assertQueue('order.created', { durable: true });
+    // await channel.assertQueue('order.created', { durable: true });
 
-    console.log('Queue "order.created" is ready');
+    // console.log('Queue "order.created" is ready');
 
-    await channel.consume('order.created', (msg) => {
-        if (msg) {
-            const content = msg.content.toString();
-            console.log('Received message:', content);
-            channel.ack(msg); // Acknowledge the message after processing
-        }
-    }, { noAck: false }); //noAck false means we will manually acknowledge messages
+    // await channel.consume('order.created', (msg) => {
+    //     if (msg) {
+    //         const content = msg.content.toString();
+    //         console.log('Received message:', content);
+    //         channel.ack(msg); // Acknowledge the message after processing
+    //     }
+    // }, { noAck: false }); //noAck false means we will manually acknowledge messages
+
+    //Assert an exchange for publish-subscribe pattern
+    await channel.assertExchange('orders', 'topic', { durable: true });
+    console.log('Exchange "orders" is ready');
+
 
 
     app.listen(PORT, () => {
