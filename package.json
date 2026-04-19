@@ -1,0 +1,17 @@
+{
+  "name": "order-processing",
+  "version": "1.0.0",
+  "description": "This repository currently contains a working order service and RabbitMQ infrastructure for an event-driven order-processing flow. The repository layout already includes `inventory-service` and `notification-service`, but those services are scaffolds only at the moment and do not contain runnable implementations yet.",
+  "main": "index.js",
+  "type": "module",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@types/amqplib": "^0.10.8",
+    "amqplib": "^1.0.3"
+  }
+}

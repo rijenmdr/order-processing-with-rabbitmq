@@ -1,41 +1,46 @@
-import { getRabbitMQChannel } from "./rabbit";
-
+import { closeRabbitMQConnection, getRabbitMQChannel, setConsumerTag } from "../../shared/lib/rabbit";
+import { createConsumer } from '../../shared/lib/consumer';
+import { OrderCreatePayload } from '../../shared/types';
 
 async function startServer() {
-    //Connect to RabbitMQ before starting the server
     const channel = await getRabbitMQChannel();
 
-    //Assert an exchange for publish-subscribe pattern
     await channel.assertExchange('orders', 'topic', { durable: true });
     console.log('Exchange "orders" is ready');
 
-    //Queue and consumer setup can be added here if needed
     await channel.assertQueue('inventory.check', { durable: true });
-
-    //Bind the queue to the exchange with a routing key
     await channel.bindQueue('inventory.check', 'orders', 'order.created');
-    console.log('Queue "inventory.check" is bound to exchange "orders" with routing key "order.created"');
+    console.log('Queue "inventory.check" bound to exchange');
 
-    await channel.prefetch(1); // Process one message at a time
+    // Simulate failure: every 3rd message throws to demonstrate nack + requeue
+    let messageCount = 0;
 
-    await channel.consume('inventory.check', async (msg) => {
-        if (!msg) return;
-        const order = msg.content.toString();
-        console.log('[Inventory] checking stock for order:', order);
+    const tag = await createConsumer<OrderCreatePayload>(
+        channel,
+        'inventory.check',
+        async (payload, msg) => {
+            messageCount++;
+            console.log(`[Inventory] processing order ${payload.id} (attempt: ${msg.fields.redelivered ? 'retry' : 'first'})`);
 
-        await new Promise((resolve) => setTimeout(resolve, 1000)); // Simulate processing time
+            // Simulate a transient failure every 3rd message
+            if (messageCount % 3 === 0 && !msg.fields.redelivered) {
+                throw new Error('Simulated transient DB error');
+            }
 
-        console.log('[Inventory] stock check complete for order:', order);
-        channel.ack(msg); // Acknowledge the message after processing
+            // Simulate async work
+            await new Promise((res) => setTimeout(res, 100));
+            console.log(`[Inventory] stock reserved for order ${payload.id}`);
+        },
+        { prefetch: 2 }  // process up to 2 messages concurrently
+    );
 
-    }, { noAck: false }); //noAck false means we will manually acknowledge messages
-
+    setConsumerTag(tag);
     console.log('[Inventory Service] consuming order.created messages');
 }
 
-process.on("SIGINT", async () => {
-    console.log("Shutting down gracefully...");
-    await getRabbitMQChannel().then(channel => channel.close());
+process.on('SIGTERM', async () => {
+    console.log('Shutting down gracefully...');
+    await closeRabbitMQConnection();
     process.exit(0);
 });
 
