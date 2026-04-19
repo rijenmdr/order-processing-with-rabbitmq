@@ -1,5 +1,5 @@
 import "dotenv/config";
-import { closeRabbitMQConnection, getRabbitMQChannel } from "./rabbit.js";
+import { closeRabbitMQConnection, getRabbitMQChannel } from "../../shared/lib/rabbit";
 import app from "./app.js";
 
 const PORT = process.env.PORT || 3000;

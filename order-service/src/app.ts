@@ -1,6 +1,6 @@
 import express from "express";
 import { randomUUID } from "node:crypto";
-import { getRabbitMQChannel } from "./rabbit.js";
+import { getRabbitMQChannel } from "../../shared/lib/rabbit.js";
 
 const app = express();
 
